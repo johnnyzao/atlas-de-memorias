@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2ea">
+  <meta name="description" content="Uma estante para as suas viagens. Abra um álbum, folheie as fotografias e volte aos lugares que ficaram consigo.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:title" content="Atlas de Memórias — A sua estante de viagens">
+  <meta property="og:description" content="Os lugares passam. As histórias ficam. Uma biblioteca de álbuns para voltar a viajar.">
+  <title>Atlas de Memórias — A sua estante de viagens</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#biblioteca">Saltar para os álbuns</a>
+  <header class="site-header wrap">
+    <a class="brand" href="./" aria-label="Atlas de Memórias, início"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 10C15 6 9 6 4 8v23c6-2 11-1 16 3 5-4 10-5 16-3V8c-5-2-11-2-16 2Z" stroke="currentColor" stroke-width="1.5"/><path d="M20 10v24M9 13c3-.4 5 0 7 1M9 18c3-.4 5 0 7 1M24 14c2-1 4-1.4 7-1M24 19c2-1 4-1.4 7-1" stroke="currentColor" stroke-width="1.5"/></svg><span>atlas <i>de</i> memórias<small>OS LUGARES. AS PESSOAS. AS HISTÓRIAS.</small></span></a>
+    <nav aria-label="Navegação principal"><a class="nav-active" href="#biblioteca">A biblioteca</a><button class="text-button" id="about-open">Sobre este cantinho</button></nav>
+    <button class="button primary header-create" data-create><span aria-hidden="true">＋</span> Criar álbum</button>
+  </header>
+  <main>
+    <section id="biblioteca" class="library wrap" aria-labelledby="library-title">
+      <div class="library-heading"><div><p class="eyebrow">OS LUGARES A QUE VOLTAMOS</p><h1 id="library-title">A nossa <em>biblioteca.</em></h1><p class="library-intro">Escolha uma viagem. Abra o livro. Volte lá.</p></div><div class="library-heading-right"><p class="collection-count" id="collection-count">6 álbuns à sua espera</p><div class="view-switch" role="group" aria-label="Vista da biblioteca"><button id="view-3d" class="active" aria-pressed="true"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="m9 1 7 4v8l-7 4-7-4V5Zm0 0v8m7-4L9 9 2 5m7 4v8"/></svg> Estante 3D</button><button id="view-simple" aria-pressed="false"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 2h5v5H2Zm9 0h5v5h-5ZM2 11h5v5H2Zm9 0h5v5h-5Z"/></svg> Vista simples</button></div></div></div>
+      <div class="toolbar"><div class="filters" role="group" aria-label="Mostrar álbuns"><button class="filter active" data-filter="all" aria-pressed="true">Todos os álbuns <span id="all-count">6</span></button><button class="filter" data-filter="personal" aria-pressed="false">Os meus álbuns <span id="personal-count">0</span></button></div><div class="library-tools"><label class="search"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Procurar um lugar…" aria-label="Procurar álbuns por lugar ou título"></label><label class="sort"><span class="sr-only">Ordenar álbuns</span><select id="sort"><option value="recent">Mais recentes</option><option value="oldest">Mais antigos</option><option value="name">Nome A–Z</option></select></label></div></div>
+      <div class="shelf-room" id="shelf-room"><div class="room-light" aria-hidden="true"></div><div class="album-grid" id="album-grid"></div><div class="shelf-room-bottom"><span>AS NOSSAS VIAGENS</span><span aria-hidden="true">✧</span><button class="motion-toggle" aria-pressed="false">Ativar movimento</button></div></div>
+      <div class="empty-state" id="empty-state" hidden><span aria-hidden="true">✧</span><h3>A próxima história começa aqui.</h3><p id="empty-copy">Escolha as suas fotografias e crie o primeiro álbum.</p><button class="button primary" data-create>Criar o meu primeiro álbum</button></div>
+      <p class="demo-note"><span aria-hidden="true">◇</span> Uma pequena viagem de demonstração. Os álbuns de exemplo usam fotografias do Unsplash.</p>
+    </section>
+  </main>
+  <footer class="wrap"><span>atlas <i>de</i> memórias</span><p>Feito para as histórias que não queremos perder.</p><span class="footer-note">UM CANTINHO PARA RECORDAR</span></footer>
+
+  <dialog id="reader" class="reader" aria-labelledby="reader-title">
+    <div class="reader-top"><button id="reader-close" class="text-button back-button"><span aria-hidden="true">←</span> Voltar à biblioteca</button><div><h2 id="reader-title"></h2><p id="reader-meta"></p></div><button class="icon-button" id="reader-close-icon" aria-label="Fechar álbum">×</button></div>
+    <div class="book-stage"><div class="open-book" id="open-book"><div class="book-base"></div><div class="spread" id="spread"></div><div id="turning-sheet" class="turning-sheet" aria-hidden="true"></div></div></div>
+    <div class="reader-controls"><button class="icon-button page-arrow" id="prev-page" aria-label="Página anterior">←</button><div><p id="page-count" aria-live="polite"></p><div class="page-dots" id="page-dots"></div></div><button class="icon-button page-arrow" id="next-page" aria-label="Página seguinte">→</button></div><p class="reader-help">Folheie com as setas <span aria-hidden="true">← →</span> · Toque numa fotografia para a ver de perto<br><button class="motion-toggle" aria-pressed="false">Ativar movimento</button></p>
+  </dialog>
+  <dialog id="lightbox" class="lightbox" aria-label="Fotografia ampliada"><button class="icon-button" id="lightbox-close" aria-label="Fechar fotografia">×</button><img id="lightbox-image" alt=""><p id="lightbox-caption"></p></dialog>
+  <dialog id="create-dialog" class="small-dialog" aria-labelledby="create-title"><form id="create-form"><button type="button" class="dialog-close icon-button" data-close="create-dialog" aria-label="Fechar">×</button><p class="eyebrow">UMA NOVA HISTÓRIA</p><h2 id="create-title">Há uma viagem<br>para guardar.</h2><p class="dialog-intro">Junte as fotografias. Nós tratamos das páginas.</p><label class="field">Nome do álbum<input name="title" placeholder="Aquele verão em Itália" required maxlength="70"></label><div class="form-row"><label class="field">Destino<input name="location" placeholder="Itália" required maxlength="50"></label><label class="field">Ano<input name="year" type="number" min="1900" max="2100" placeholder="2026" required></label></div><label class="field upload">As fotografias<span class="upload-body"><span aria-hidden="true">＋</span><strong>Escolher fotografias</strong><small>JPG, PNG ou WebP · até 40 fotografias, 10 MB cada</small><input id="photo-files" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required></span></label><p class="file-summary" id="file-summary" aria-live="polite"></p><label class="field">Uma pequena dedicatória <span class="optional">(opcional)</span><textarea name="note" rows="2" placeholder="Para nunca nos esquecermos de como foi bom." maxlength="240"></textarea></label><p class="storage-note">As fotografias ficam guardadas apenas neste browser. Ainda não são enviadas para um servidor; mantenha os originais.</p><p class="form-error" id="form-error" role="alert"></p><button type="submit" class="button primary submit-button">Criar o meu álbum <span aria-hidden="true">↗</span></button></form></dialog>
+  <dialog id="about-dialog" class="small-dialog" aria-labelledby="about-title"><button class="dialog-close icon-button" data-close="about-dialog" aria-label="Fechar">×</button><p class="eyebrow">SOBRE ESTE CANTINHO</p><h2 id="about-title">Como os álbuns<br>lá de casa.</h2><p>Nasceu de uma ideia simples: dar às fotografias das nossas viagens o lugar que os álbuns de família sempre tiveram na estante.</p><p>Uma capa com o nome do lugar. Fotografias nas páginas. Tempo para as voltar a ver.</p><p>Esta é uma primeira versão para experimentar. Pode explorar os álbuns de exemplo ou criar os seus, guardados neste browser. O arquivo num servidor e a partilha com a família são os próximos passos.</p><button class="button primary" data-close="about-dialog">Voltar à estante</button></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body></html>
