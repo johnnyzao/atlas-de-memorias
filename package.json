@@ -1,0 +1,7 @@
+{
+  "name": "atlas-de-memorias",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/model.test.js" },
+  "description": "Biblioteca 3D de viagens, sem build; bibliotecas vendorizadas em dist/vendor."
+}

@@ -1,181 +1,77 @@
-'use strict';
-const $ = (s, root = document) => root.querySelector(s);
-const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const demoAlbums = [
-  {id:'italy',title:'Dias em Itália',location:'Itália',year:2024,color:'#365b48',note:'Entre ruas pequenas e vistas que pedem mais um minuto.',captions:['Casas com histórias para contar','O tempo, por aqui, corre devagar','Um último olhar antes de partir']},
-  {id:'japan',title:'Do outro lado do mundo',location:'Japão',year:2023,color:'#a06d59',note:'Tão longe de casa. Tão perto de ficar para sempre.',captions:['Um caminho para descobrir','Entre a cidade e o silêncio','A beleza está nos pormenores']},
-  {id:'portugal',title:'Perto de casa',location:'Portugal',year:2022,color:'#777e55',note:'Às vezes, não é preciso ir longe para encontrar o extraordinário.',captions:['Luz que sabe a casa','Um passeio sem horas','Há lugares a que se volta sempre']},
-  {id:'iceland',title:'Onde a terra respira',location:'Islândia',year:2021,color:'#5e7580',note:'O vento, a água e a sensação de sermos pequeninos.',captions:['A natureza não tem pressa','Pelo caminho, o inesperado','Ficar só mais um bocadinho']},
-  {id:'morocco',title:'Cores de Marrocos',location:'Marrocos',year:2019,color:'#ae8050',note:'Levar as cores nos olhos e as histórias na mala.',captions:['Mil cores numa rua','Luz, sombras e descobertas','Um lugar para guardar']},
-  {id:'france',title:'Rendez-vous em Paris',location:'França',year:2018,color:'#6f7080',note:'Dias de andar sem mapa e encontrar sempre alguma coisa.',captions:['Um postal que ganhou vida','A cidade vista devagar','Até à próxima viagem']}
-].map(a => ({...a,demo:true,photos:a.captions.map((caption,i)=>({src:`assets/${a.id}-${i+1}.jpg`,caption}))}));
-let albums = [...demoAlbums], filter = 'all', activeAlbum, currentPage = 0, busy = false, returnFocus;
-let database, toastTimeout, turnTimeout, renderTimeout;
-const mobile = matchMedia('(max-width:760px)');
-const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
-let motionOverride;
-const motionAllowed = () => motionOverride ?? !reducedMotion.matches;
-function syncMotion() {
-  const enabled=motionAllowed();
-  document.body.classList.toggle('motion-enabled',enabled);
-  document.body.classList.toggle('motion-paused',!enabled);
-  $$('.motion-toggle').forEach(button=>{button.textContent=enabled?'Pausar movimento':'Ativar movimento';button.setAttribute('aria-pressed',String(enabled));});
+import {LibraryRoom} from './library3d.js';
+import {AlbumReader} from './reader.js';
+import {DEFAULT_SECTIONS,escapeHTML as e,freeSlot,firstFreeSlot,resolvePlacements,validateFiles} from './model.js';
+import {loadSaved,saveSettings,saveAlbum,hydrateAlbum} from './storage.js';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const demoAlbums=[
+  {id:'italy',title:'Dias em Itália',location:'Itália',year:2024,color:'#365b48',note:'Entre ruas pequenas e vistas que pedem mais um minuto.',section:'europe',row:1,col:1,captions:['Casas com histórias para contar','O tempo, por aqui, corre devagar','Um último olhar antes de partir']},
+  {id:'japan',title:'Do outro lado do mundo',location:'Japão',year:2023,color:'#a06d59',note:'Tão longe de casa. Tão perto de ficar para sempre.',section:'asia',row:1,col:2,captions:['Um caminho para descobrir','Entre a cidade e o silêncio','A beleza está nos pormenores']},
+  {id:'portugal',title:'Perto de casa',location:'Portugal',year:2022,color:'#777e55',note:'Às vezes, não é preciso ir longe para encontrar o extraordinário.',section:'europe',row:1,col:3,captions:['Luz que sabe a casa','Um passeio sem horas','Há lugares a que se volta sempre']},
+  {id:'iceland',title:'Onde a terra respira',location:'Islândia',year:2021,color:'#5e7580',note:'O vento, a água e a sensação de sermos pequeninos.',section:'europe',row:2,col:2,captions:['A natureza não tem pressa','Pelo caminho, o inesperado','Ficar só mais um bocadinho']},
+  {id:'morocco',title:'Cores de Marrocos',location:'Marrocos',year:2019,color:'#ae8050',note:'Levar as cores nos olhos e as histórias na mala.',section:'africa',row:1,col:2,captions:['Mil cores numa rua','Luz, sombras e descobertas','Um lugar para guardar']},
+  {id:'france',title:'Rendez-vous em Paris',location:'França',year:2018,color:'#6f7080',note:'Dias de andar sem mapa e encontrar sempre alguma coisa.',section:'europe',row:1,col:5,captions:['Um postal que ganhou vida','A cidade vista devagar','Até à próxima viagem']}
+].map(a=>({...a,demo:true,slot:{section:a.section,row:a.row,col:a.col},photos:a.captions.map((caption,i)=>({src:`assets/${a.id}-${i+1}.jpg`,caption}))}));
+let sections=DEFAULT_SECTIONS.map(s=>({...s})),albums=[...demoAlbums],settings={names:{},placements:{}},room,currentSection=null,pendingDraft=null,selectedSlot=null,editingAlbum=null,savingPlacement=false,toastTimer,motionOverride;
+const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+const motionEnabled=()=>motionOverride??!reduced.matches;
+const reader=new AlbumReader({onOpen:()=>room?.setPaused(true),onClose:()=>updatePause(),onMove:album=>beginPlacement({...album},true),onEdit:album=>openCreate(album.slot?.section,album),onToggleMotion:toggleMotion});
+function toast(message){clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').hidden=false;toastTimer=setTimeout(()=>$('#toast').hidden=true,6000);}
+function updatePause(){room?.setPaused(!!document.querySelector('dialog[open]'));}
+function showDialog(id){$(id).showModal();updatePause();}
+function syncMotion(){const enabled=motionEnabled();room?.setMotion(enabled);reader.setMotion(enabled);$('#motion-toggle').textContent=enabled?'Pausar transições':'Ativar transições';$('#motion-toggle').setAttribute('aria-pressed',String(enabled));}
+function toggleMotion(){motionOverride=!motionEnabled();syncMotion();}
+$('#motion-toggle').addEventListener('click',toggleMotion);reduced.addEventListener('change',syncMotion);
+function navigate(sectionId){if(savingPlacement)return;currentSection=sectionId;document.body.classList.toggle('in-section',!!sectionId);$('#shelf-navigation').hidden=!sectionId;$('#breadcrumb-section').hidden=!sectionId;const section=sections.find(s=>s.id===sectionId);$('#breadcrumb-section').textContent=section?.name||'';$('#section-panel').hidden=!sectionId||!!pendingDraft;if(sectionId&&pendingDraft){$('#placement-section').value=sectionId;selectedSlot=null;$('#selected-place').textContent='Escolha um espaço dourado na estante.';$('#placement-confirm').disabled=true;room.selectSlot(null);}renderSection();}
+function renderSection(){const section=sections.find(s=>s.id===currentSection);if(!section)return;const list=albums.filter(a=>a.slot?.section===currentSection);$('#section-title').textContent=section.name;$('#section-count').textContent=`${list.length} ${list.length===1?'álbum':'álbuns'} nesta ala · ${18-list.length} lugares livres`;
+  $('#section-albums').innerHTML=list.length?list.map(a=>`<button class="section-album" data-album="${e(a.id)}"><span class="mini-cover" style="--cover:${a.color}">${a.photos[0]?`<img src="${e(a.photos[0].src)}" alt="">`:'<span aria-hidden="true">✧</span>'}</span><span><strong>${e(a.title)}</strong><small>${a.year} · ${a.photos.length} fotografias${a.demo?' · Exemplo':''}<br>Prateleira ${a.slot.row+1} · lugar ${a.slot.col+1}</small></span></button>`).join(''):'<p class="section-empty">Esta estante ainda tem<br>histórias por guardar.</p>';
 }
-$$('.motion-toggle').forEach(button=>button.addEventListener('click',()=>{motionOverride=!motionAllowed();syncMotion();}));
-reducedMotion.addEventListener('change',syncMotion);
-syncMotion();
-
-function openDatabase() {
-  return new Promise((resolve, reject) => {
-    if (!window.indexedDB) return reject(new Error('O armazenamento local não está disponível neste browser.'));
-    const request = indexedDB.open('atlas-de-memorias', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('albums',{keyPath:'id'});
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
+function renderMap(){const display=[...sections].sort((a,b)=>a.z-b.z||a.side-b.side);$('#section-map').innerHTML=display.map(s=>{const count=albums.filter(a=>a.slot?.section===s.id).length;return `<button class="map-section" data-section="${s.id}"><span>${e(s.name)}</span><small>${count} ${count===1?'álbum':'álbuns'} · ${s.side<0?'Ala esquerda':'Ala direita'}</small><b aria-hidden="true">↗</b></button>`;}).join('');}
+function sectionOptions(){return sections.map(s=>`<option value="${s.id}">${e(s.name)}</option>`).join('');}
+function openCreate(sectionId=currentSection,album=null){if(pendingDraft)return;editingAlbum=album;const form=$('#create-form');form.reset();$('#file-summary').textContent='';$('#form-error').textContent='';$('#create-section').innerHTML=sectionOptions();$('#create-section').value=sectionId||'europe';$('#create-title').textContent=album?'Mais memórias para este álbum.':'Vamos fazer um álbum.';
+  if(album){form.elements.title.value=album.title;form.elements.location.value=album.location;form.elements.year.value=album.year;form.elements.note.value=album.note||'';}
+  showDialog('#create-dialog');
 }
-function getSavedAlbums(db) {
-  return new Promise((resolve,reject) => {
-    const request = db.transaction('albums').objectStore('albums').getAll();
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-function saveAlbum(album) {
-  return new Promise((resolve,reject) => {
-    const transaction = database.transaction('albums','readwrite');
-    transaction.objectStore('albums').put(album);
-    transaction.oncomplete = resolve;
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error || new Error('Não foi possível guardar.'));
-  });
-}
-function hydrateAlbum(album) {
-  return {...album,photos:album.photos.map(p=>({...p,src:URL.createObjectURL(p.blob)}))};
-}
-function showToast(message) {
-  clearTimeout(toastTimeout); $('#toast').textContent = message; $('#toast').hidden = false;
-  toastTimeout = setTimeout(()=>$('#toast').hidden = true, 5500);
-}
-function renderLibrary() {
-  const search = $('#search').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt');
-  const list = albums.filter(a => (filter !== 'personal' || !a.demo) && `${a.title} ${a.location} ${a.year}`.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt').includes(search));
-  const sort = $('#sort').value;
-  list.sort((a,b) => sort === 'name' ? a.title.localeCompare(b.title,'pt') : sort === 'oldest' ? a.year-b.year : b.year-a.year || (b.createdAt||0)-(a.createdAt||0));
-  $('#all-count').textContent = albums.length;
-  $('#personal-count').textContent = albums.filter(a=>!a.demo).length;
-  $('#collection-count').textContent = `${list.length} ${list.length===1?'álbum à sua espera':'álbuns à sua espera'}`;
-  $('#album-grid').innerHTML = list.map(a=>`<article class="album-card"><button class="album-trigger" data-album="${escapeHTML(a.id)}" aria-label="Abrir ${escapeHTML(a.title)}, ${escapeHTML(a.location)}, ${a.year}, ${a.photos.length} fotografias${a.demo?', álbum de exemplo':''}"><div class="book-display"><div class="closed-book" style="--cover:${a.color}"><span class="book-top" aria-hidden="true"></span><div class="cover-frame"><p class="cover-kicker">UM LUGAR NA MEMÓRIA</p><div class="cover-photo"><img src="${escapeHTML(a.photos[0].src)}" alt="" loading="lazy" width="145" height="145"></div><p class="cover-title">${escapeHTML(a.location)}</p><span class="cover-year">— ${a.year} —</span></div><div class="book-open-hint"><span>Abrir o álbum ↗</span></div></div></div><div class="album-info"><div><h3>${escapeHTML(a.title)}</h3><p><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.5 6.5c0 3-4.5 7-4.5 7s-4.5-4-4.5-7a4.5 4.5 0 1 1 9 0Z"/><circle cx="8" cy="6" r="1.5"/></svg>${escapeHTML(a.location)}<span>·</span>${a.photos.length} fotografias</p><span class="example-tag">${a.demo?'Álbum de exemplo':'Guardado neste browser'}</span></div><span class="album-year">${a.year}</span></div></button></article>`).join('');
-  $('#empty-state').hidden = list.length > 0;
-  $('#shelf-room').hidden = list.length === 0;
-  $('#empty-copy').textContent = search ? 'Não encontrámos esse lugar. Experimente outro nome ou crie um novo álbum.' : 'Escolha as suas fotografias e crie o primeiro álbum.';
-}
-function pageTotal() { return mobile.matches ? Math.ceil(activeAlbum.photos.length/2)*2 : Math.ceil(activeAlbum.photos.length/2); }
-function photoPage(photo,index,side) {
-  const isFirst = index===0;
-  return `<section class="paper-page ${side}"><div class="page-heading"><span>${escapeHTML(activeAlbum.location)}</span><span>${activeAlbum.year}</span></div>${isFirst?`<h3 class="page-intro">${escapeHTML(activeAlbum.title)}</h3><p class="page-note">${escapeHTML(activeAlbum.note||'Para voltar aqui, sempre que apetecer.')}</p>`:''}<button class="page-photo" data-photo="${index}" aria-label="Ampliar fotografia: ${escapeHTML(photo.caption)}"><img src="${escapeHTML(photo.src)}" alt="${escapeHTML(photo.caption)}"><span class="photo-caption">${escapeHTML(photo.caption)}</span></button><div class="page-footer"><span>atlas de memórias</span><span>${String(index+1).padStart(2,'0')}</span></div></section>`;
-}
-function outroPage(side) {
-  return `<section class="paper-page outro-page ${side}"><span class="outro-star" aria-hidden="true">✧</span><h3>A viagem acaba.<br>A memória fica.</h3><p>${escapeHTML(activeAlbum.note||'Até à próxima história.')}</p><small>${escapeHTML(activeAlbum.location)} · ${activeAlbum.year}</small></section>`;
-}
-function renderBook() {
-  if (!activeAlbum) return;
-  const spreadIndex = mobile.matches ? Math.floor(currentPage/2) : currentPage;
-  const start = spreadIndex*2;
-  $('#spread').innerHTML = [0,1].map(i => activeAlbum.photos[start+i] ? photoPage(activeAlbum.photos[start+i],start+i,i?'right':'left') : outroPage(i?'right':'left')).join('');
-  const pages = $$('.paper-page');
-  pages[mobile.matches ? currentPage%2 : 0].classList.add('mobile-active');
-  const total = pageTotal();
-  $('#page-count').textContent = mobile.matches ? `Página ${currentPage+1} de ${total}` : `Páginas ${currentPage*2+1}–${currentPage*2+2} de ${total*2}`;
-  $('#prev-page').disabled = currentPage===0 || busy;
-  $('#next-page').disabled = currentPage>=total-1 || busy;
-  $('#page-dots').innerHTML = Array.from({length:total},(_,i)=>`<button class="page-dot${i===currentPage?' active':''}" data-page="${i}" aria-label="Ir para ${mobile.matches?'a página':'as páginas'} ${mobile.matches?i+1:`${i*2+1} e ${i*2+2}`}" ${i===currentPage?'aria-current="page"':''}></button>`).join('');
-}
-function openAlbum(id) {
-  activeAlbum = albums.find(a=>a.id===id); if (!activeAlbum) return;
-  returnFocus = document.activeElement; currentPage = 0; busy = false;
-  $('#reader-title').textContent = activeAlbum.title;
-  $('#reader-meta').textContent = `${activeAlbum.location} · ${activeAlbum.year} · ${activeAlbum.photos.length} fotografias${activeAlbum.demo?' · Álbum de exemplo':''}`;
-  renderBook(); $('#reader').showModal(); $('#reader-close').focus();
-}
-function turnTo(next) {
-  if (busy || next<0 || next>=pageTotal() || next===currentPage) return;
-  const direction = next>currentPage?'forward':'backward';
-  if (!motionAllowed()) {currentPage=next;renderBook();return;}
-  busy = true; $('#prev-page').disabled = true; $('#next-page').disabled = true;
-  const visiblePages=$$('.paper-page',$('#spread'));
-  const leaf=visiblePages[mobile.matches?currentPage%2:direction==='forward'?1:0].cloneNode(true);
-  $('#turning-sheet').replaceChildren(leaf);
-  $('#turning-sheet').inert=true;
-  $('#turning-sheet').className = `turning-sheet ${direction}`;
-  renderTimeout = setTimeout(()=>{currentPage=next;renderBook();},320);
-  turnTimeout = setTimeout(()=>{busy=false;$('#turning-sheet').className='turning-sheet';renderBook();},660);
-}
-function closeReader() { $('#reader').close(); }
-$('#reader').addEventListener('close',()=>{ clearTimeout(renderTimeout);clearTimeout(turnTimeout);busy=false;$('#turning-sheet').className='turning-sheet';returnFocus?.focus(); });
-$('#reader-close').addEventListener('click',closeReader); $('#reader-close-icon').addEventListener('click',closeReader);
-$('#prev-page').addEventListener('click',()=>turnTo(currentPage-1));$('#next-page').addEventListener('click',()=>turnTo(currentPage+1));
-$('#reader').addEventListener('click',event=>{
-  const dot = event.target.closest('[data-page]'); if(dot) turnTo(Number(dot.dataset.page));
-  const photoButton = event.target.closest('[data-photo]');
-  if(photoButton) {const photo=activeAlbum.photos[Number(photoButton.dataset.photo)];$('#lightbox-image').src=photo.src;$('#lightbox-image').alt=photo.caption;$('#lightbox-caption').textContent=photo.caption;$('#lightbox').showModal();}
-});
-$('#lightbox-close').addEventListener('click',()=>$('#lightbox').close());
-$('#reader').addEventListener('keydown',event=>{if($('#lightbox').open)return;if(event.key==='ArrowRight'){event.preventDefault();turnTo(currentPage+1);}if(event.key==='ArrowLeft'){event.preventDefault();turnTo(currentPage-1);}});
-let touchStart;
-$('#open-book').addEventListener('touchstart',e=>{if(e.touches.length===1)touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
-$('#open-book').addEventListener('touchend',e=>{if(!touchStart)return;const dx=e.changedTouches[0].clientX-touchStart.x,dy=e.changedTouches[0].clientY-touchStart.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)turnTo(currentPage+(dx<0?1:-1));touchStart=null;},{passive:true});
-mobile.addEventListener('change',e=>{if(activeAlbum){clearTimeout(renderTimeout);clearTimeout(turnTimeout);busy=false;$('#turning-sheet').className='turning-sheet';currentPage=e.matches?currentPage*2:Math.floor(currentPage/2);renderBook();}});
-$('#album-grid').addEventListener('click',event=>{const target=event.target.closest('[data-album]');if(target)openAlbum(target.dataset.album);});
-$('#search').addEventListener('input',renderLibrary);$('#sort').addEventListener('change',renderLibrary);
-function setLibraryView(simple) {
-  document.body.classList.toggle('simple-view',simple);
-  $('#view-simple').classList.toggle('active',simple);
-  $('#view-simple').setAttribute('aria-pressed',String(simple));
-  $('#view-3d').classList.toggle('active',!simple);
-  $('#view-3d').setAttribute('aria-pressed',String(!simple));
-  try { localStorage.setItem('atlas-library-view',simple?'simple':'3d'); } catch {}
-}
-$('#view-simple').addEventListener('click',()=>setLibraryView(true));
-$('#view-3d').addEventListener('click',()=>setLibraryView(false));
-try { setLibraryView(localStorage.getItem('atlas-library-view')==='simple'); } catch {}
-let pointerFrame;
-$('#shelf-room').addEventListener('pointermove',event=>{
-  if (event.pointerType!=='mouse'||mobile.matches||!motionAllowed()||document.body.classList.contains('simple-view')) return;
-  cancelAnimationFrame(pointerFrame);
-  const box=event.currentTarget.getBoundingClientRect();
-  const x=(event.clientX-box.left)/box.width-.5,y=(event.clientY-box.top)/box.height-.5;
-  pointerFrame=requestAnimationFrame(()=>{ $('#album-grid').style.setProperty('--shelf-ry',`${x*3}deg`);$('#album-grid').style.setProperty('--shelf-rx',`${-y*1.4}deg`); });
-});
-$('#shelf-room').addEventListener('pointerleave',()=>{
-  cancelAnimationFrame(pointerFrame);$('#album-grid').style.setProperty('--shelf-ry','0deg');$('#album-grid').style.setProperty('--shelf-rx','0deg');
-});
-$$('[data-filter]').forEach(button=>button.addEventListener('click',()=>{filter=button.dataset.filter;$$('[data-filter]').forEach(b=>{b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button));});renderLibrary();}));
-$$('[data-create]').forEach(button=>button.addEventListener('click',()=>{$('#create-dialog').showModal();}));
-$$('[data-close]').forEach(button=>button.addEventListener('click',()=>document.getElementById(button.dataset.close).close()));
-$('#about-open').addEventListener('click',()=>$('#about-dialog').showModal());
-$$('.small-dialog').forEach(dialog=>dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}}));
-$('#photo-files').addEventListener('change',()=>{const files=[...$('#photo-files').files];$('#file-summary').textContent=files.length?`${files.length} ${files.length===1?'fotografia escolhida':'fotografias escolhidas'} · ${(files.reduce((s,f)=>s+f.size,0)/1024/1024).toFixed(1)} MB`:'';$('#form-error').textContent='';});
-$('#create-form').addEventListener('submit',async event=>{
-  event.preventDefault();const form=event.currentTarget,submit=$('[type=submit]',form);$('#form-error').textContent='';
-  const files=[...$('#photo-files').files];
-  const title=form.elements.title.value.trim(),location=form.elements.location.value.trim();
-  if(!title||!location){$('#form-error').textContent='Preencha o nome e o destino do álbum.';return;}
-  if(files.length<1||files.length>40){$('#form-error').textContent='Escolha entre 1 e 40 fotografias.';return;}
-  if(files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>10*1024*1024)){$('#form-error').textContent='Escolha fotografias JPG, PNG ou WebP com até 10 MB cada.';return;}
-  if(files.reduce((s,f)=>s+f.size,0)>150*1024*1024){$('#form-error').textContent='Este álbum ultrapassa 150 MB. Escolha menos fotografias ou versões mais pequenas.';return;}
-  submit.disabled=true;submit.textContent='A preparar as páginas…';
+function beginPlacement(draft,moving=false){pendingDraft={album:draft,moving};selectedSlot=null;$('#placement-error').textContent='';$('#placement-title').textContent=moving?'Um novo lugar para esta viagem.':'Onde fica esta viagem?';$('#placement-instruction').textContent=`“${draft.title}” — escolha um espaço dourado na prateleira.`;$('#placement-section').innerHTML=sectionOptions();$('#selected-place').textContent='Nenhum lugar escolhido';$('#placement-confirm').disabled=true;$('#placement-panel').hidden=false;$('#section-panel').hidden=true;document.body.classList.add('placing');room.setPlacement(draft);const section=draft.slot?.section||draft.preferredSection||currentSection||'europe';$('#placement-section').value=section;room.goToSection(section);room.setPaused(false);}
+function chooseSlot(slot){if(savingPlacement||!pendingDraft)return;if(!freeSlot(slot,albums,pendingDraft.album.id)){toast('Esse lugar já tem um álbum. Escolha um espaço livre.');return;}selectedSlot=slot;room.selectSlot(slot);const section=sections.find(s=>s.id===slot.section);$('#selected-place').textContent=`${section.name} · Prateleira ${slot.row+1} · lugar ${slot.col+1}`;$('#placement-confirm').disabled=false;$('#placement-error').textContent='';}
+function finishPlacement(){pendingDraft=null;selectedSlot=null;$('#placement-panel').hidden=true;document.body.classList.remove('placing');room.setPlacement(null);$('#section-panel').hidden=!currentSection;renderSection();}
+function cancelPlacement(){if(savingPlacement)return;const wasMoving=pendingDraft?.moving;const freshPhotos=pendingDraft?.album.photos.filter(p=>p.fresh)||[];freshPhotos.forEach(p=>URL.revokeObjectURL(p.src));finishPlacement();if(!wasMoving)showDialog('#create-dialog');}
+$('#placement-confirm').addEventListener('click',async()=>{
+  if(!pendingDraft||!selectedSlot||savingPlacement)return;
+  if(!freeSlot(selectedSlot,albums,pendingDraft.album.id)){$('#placement-error').textContent='Esse lugar foi ocupado. Escolha outro.';return;}
+  savingPlacement=true;$('#placement-confirm').disabled=true;$('#placement-confirm').textContent='A guardar…';$('#placement-cancel').disabled=true;$('#placement-section').disabled=true;room.setPaused(true);
+  const album={...pendingDraft.album,slot:{...selectedSlot}};delete album.preferredSection;
   try{
-    database ||= await openDatabase();
-    for(const file of files){try{const bitmap=await createImageBitmap(file);bitmap.close();}catch{throw new Error(`Não conseguimos abrir a fotografia “${file.name}”. Escolha outra versão deste ficheiro.`);}}
-    const colors=['#365b48','#a06d59','#777e55','#5e7580','#ae8050','#6f7080'];
-    const album={id:crypto.randomUUID(),title,location,year:Number(form.elements.year.value),note:form.elements.note.value.trim(),color:colors[albums.filter(a=>!a.demo).length%colors.length],createdAt:Date.now(),demo:false,photos:files.map((file,i)=>({blob:file,caption:file.name.replace(/\.[^.]+$/,'').replace(/[_-]/g,' ')||`Fotografia ${i+1}`}))};
-    await saveAlbum(album);albums.unshift(hydrateAlbum(album));
-    $('#search').value='';filter='all';$$('[data-filter]').forEach(b=>{const active=b.dataset.filter==='all';b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});$('#sort').value='recent';renderLibrary();
-    $('#create-dialog').close();form.reset();$('#file-summary').textContent='';showToast('O seu álbum ficou guardado neste browser.');openAlbum(album.id);
-  }catch(error){$('#form-error').textContent=error.name==='QuotaExceededError'?'O browser não tem espaço suficiente. Experimente menos fotografias ou ficheiros mais pequenos.':error.message||'Não foi possível guardar o álbum. Tente novamente.';}
-  finally{submit.disabled=false;submit.innerHTML='Criar o meu álbum <span aria-hidden="true">↗</span>';}
+    if(album.demo){const nextSettings={...settings,placements:{...settings.placements,[album.id]:album.slot}};await saveSettings(nextSettings);settings=nextSettings;}else await saveAlbum(album);
+    album.photos.forEach(p=>delete p.fresh);const index=albums.findIndex(a=>a.id===album.id);if(index<0)albums.push(album);else albums[index]=album;
+    await room.setAlbums(albums);finishPlacement();toast('O álbum ficou guardado no lugar que escolheu.');
+  }catch(error){$('#placement-error').textContent=error.name==='QuotaExceededError'?'O browser não tem espaço suficiente para estas fotografias. Escolha ficheiros mais pequenos.':error.message||'Não foi possível guardar. Tente novamente.';}
+  finally{savingPlacement=false;$('#placement-confirm').textContent='Guardar neste lugar';$('#placement-confirm').disabled=!selectedSlot;$('#placement-cancel').disabled=false;$('#placement-section').disabled=false;room.setPaused(false);}
 });
-renderLibrary();
-(async()=>{try{database=await openDatabase();const saved=await getSavedAlbums(database);albums=[...saved.map(hydrateAlbum),...demoAlbums];renderLibrary();}catch{showToast('O armazenamento local não está disponível. Pode explorar os álbuns de exemplo.');}})();
+$('#placement-cancel').addEventListener('click',cancelPlacement);$('#placement-section').addEventListener('change',()=>room.goToSection($('#placement-section').value));
+$('#shelf-left').addEventListener('click',()=>room?.slideShelf(-1));$('#shelf-right').addEventListener('click',()=>room?.slideShelf(1));
+$('#home-camera').addEventListener('click',()=>{if(pendingDraft){toast('Guarde o álbum num lugar ou cancele a colocação.');return;}room?.goHome();});$('#section-close').addEventListener('click',()=>room?.goHome());
+$('#section-albums').addEventListener('click',event=>{const button=event.target.closest('[data-album]');if(button)reader.open(albums.find(a=>a.id===button.dataset.album));});$('#section-create').addEventListener('click',()=>openCreate());$('#create-open').addEventListener('click',()=>openCreate());
+$('#map-open').addEventListener('click',()=>{renderMap();showDialog('#map-dialog');});$('#section-map').addEventListener('click',event=>{const button=event.target.closest('[data-section]');if(button){$('#map-dialog').close();room.goToSection(button.dataset.section);}});
+$('#organize-open').addEventListener('click',()=>{if(pendingDraft){toast('Termine primeiro a colocação do álbum.');return;}$('#section-fields').innerHTML=sections.map((s,i)=>`<div class="section-name-field"><span aria-hidden="true">${String(i+1).padStart(2,'0')}</span><label><small>${s.side<0?'ALA ESQUERDA':'ALA DIREITA'} · ${s.z>5?'ENTRADA':s.z>-5?'CENTRO':'FUNDO'}</small><input name="${s.id}" aria-label="Nome da secção ${i+1}" value="${e(s.name)}" maxlength="32" required></label></div>`).join('');$('#organize-error').textContent='';showDialog('#organize-dialog');});
+$('#organize-form').addEventListener('submit',async event=>{event.preventDefault();const next=Object.fromEntries(sections.map(s=>[s.id,event.currentTarget.elements[s.id].value.trim()]));if(Object.values(next).some(n=>!n)){$('#organize-error').textContent='Cada secção precisa de um nome.';return;}if(new Set(Object.values(next).map(n=>n.normalize('NFC').toLocaleLowerCase('pt'))).size!==sections.length){$('#organize-error').textContent='Escolha um nome diferente para cada secção.';return;}const submit=$('#organize-form button[type=submit]');submit.disabled=true;try{const updated={...settings,names:next};await saveSettings(updated);settings=updated;sections.forEach(s=>s.name=next[s.id]);room.setSections(sections);renderSection();if(currentSection)$('#breadcrumb-section').textContent=next[currentSection];$('#organize-dialog').close();toast('As secções ficaram organizadas.');}catch(error){$('#organize-error').textContent=error.message||'Não foi possível guardar.';}finally{submit.disabled=false;}});
+$$('[data-close]').forEach(button=>button.addEventListener('click',()=>document.getElementById(button.dataset.close).close()));$$('dialog').forEach(dialog=>dialog.addEventListener('close',()=>updatePause()));
+$('#photo-files').addEventListener('change',()=>{const files=[...$('#photo-files').files];$('#file-summary').textContent=files.length?`${files.length} fotografias escolhidas · ${(files.reduce((s,f)=>s+f.size,0)/1024/1024).toFixed(1)} MB`:'';});
+$('#create-form').addEventListener('submit',async event=>{
+  event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type=submit]');$('#form-error').textContent='';const files=[...$('#photo-files').files];const title=form.elements.title.value.trim(),location=form.elements.location.value.trim();if(!title||!location){$('#form-error').textContent='Preencha o nome e o destino do álbum.';return;}
+  button.disabled=true;button.textContent='A preparar o álbum…';
+  try{
+    validateFiles(files,editingAlbum?.photos.length||0);for(const file of files){try{const bitmap=await createImageBitmap(file);bitmap.close();}catch{throw new Error(`Não conseguimos abrir “${file.name}”. Escolha outra versão dessa fotografia.`);}}
+    const preferredSection=form.elements.section.value;if(!firstFreeSlot(preferredSection,albums,editingAlbum?.id))throw new Error('Essa secção está cheia. Escolha outra secção.');
+    const colors=['#365b48','#a06d59','#777e55','#5e7580','#ae8050','#6f7080'];const draft={id:editingAlbum?.id||crypto.randomUUID(),title,location,year:Number(form.elements.year.value),color:editingAlbum?.color||colors[albums.filter(a=>!a.demo).length%colors.length],note:form.elements.note.value.trim(),demo:false,createdAt:editingAlbum?.createdAt||Date.now(),photos:[...(editingAlbum?.photos||[]),...files.map(file=>({blob:file,src:URL.createObjectURL(file),caption:file.name.replace(/\.[^.]+$/,'').replace(/[_-]/g,' '),fresh:true}))],preferredSection};$('#create-dialog').close();beginPlacement(draft);
+  }catch(error){$('#form-error').textContent=error.message||'Não foi possível preparar o álbum.';}
+  finally{button.disabled=false;button.innerHTML='Escolher lugar na biblioteca <span aria-hidden="true">→</span>';}
+});
+syncMotion();
+async function start(){
+  const saved=loadSaved().catch(error=>{toast(error.message||'O armazenamento local está indisponível. Pode explorar os exemplos.');return [[],null];});
+  try{
+    room=await LibraryRoom.create($('#world'),sections,{onNavigate:navigate,onOpenAlbum:id=>{if(!pendingDraft)reader.open(albums.find(a=>a.id===id));},onSelectSlot:chooseSlot});syncMotion();
+    const [personal,storedSettings]=await saved;if(storedSettings)settings={...settings,...storedSettings};sections.forEach(s=>{if(settings.names[s.id])s.name=settings.names[s.id];});room.setSections(sections);albums=resolvePlacements([...personal.map(hydrateAlbum),...demoAlbums],settings.placements);await room.setAlbums(albums);$('#scene-status').hidden=true;room.goHome();
+  }catch(error){console.error(error);$('#scene-status').innerHTML='<span class="loading-mark">✧</span><h2>Não conseguimos abrir a sala.</h2><p>Esta experiência precisa de WebGL 2 e aceleração gráfica. Experimente atualizar este separador num browser com suporte 3D.</p><button class="button brass" id="retry-scene">Tentar novamente</button>';$('#retry-scene').addEventListener('click',()=>location.reload());}
+}
+start();

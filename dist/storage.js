@@ -1,0 +1,8 @@
+let db;
+export async function openStore(){if(db)return db;db=await new Promise((resolve,reject)=>{const r=indexedDB.open('atlas-de-memorias',2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('albums'))r.result.createObjectStore('albums',{keyPath:'id'});if(!r.result.objectStoreNames.contains('settings'))r.result.createObjectStore('settings');};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error('Feche outros separadores antigos da biblioteca e tente novamente.'));});db.onversionchange=()=>{db.close();db=null;};return db;}
+export async function loadSaved(){const store=await openStore();return Promise.all([read(store,'albums'),read(store,'settings','library')]);}
+function read(store,name,key){return new Promise((resolve,reject)=>{const r=key?store.transaction(name).objectStore(name).get(key):store.transaction(name).objectStore(name).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+async function write(name,value,key){const store=await openStore();return new Promise((resolve,reject)=>{const t=store.transaction(name,'readwrite');key?t.objectStore(name).put(value,key):t.objectStore(name).put(value);t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('Não foi possível guardar.'));});}
+export const saveSettings=settings=>write('settings',settings,'library');
+export const saveAlbum=album=>write('albums',{...album,photos:album.photos.map(({blob,caption})=>({blob,caption}))});
+export const hydrateAlbum=album=>({...album,photos:album.photos.map(p=>({...p,src:URL.createObjectURL(p.blob)}))});
