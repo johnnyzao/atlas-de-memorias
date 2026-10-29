@@ -17,9 +17,9 @@ Abrir http://127.0.0.1:4321. Não requer instalação nem build. O código está
 - Agarrar um canto de uma folha e arrastar para folhear. As setas e o teclado também funcionam. A lupa amplia o original da fotografia.
 - Criar álbum: preparar nome, destino, ano e fotos (opcionais), escolher a secção, clicar num espaço dourado e confirmar. Sem confirmação, nada é guardado. Um álbum vazio pode receber fotos através de “Juntar fotografias”.
 - “Mudar o livro de lugar” repete a seleção espacial. “Organizar secções” permite mudar nomes e “Adicionar secção” prepara uma estante na galeria superior. Só “Guardar organização” confirma a alteração; fechar o diálogo descarta as novas secções. Cada estante tem 18 lugares. As novas secções aparecem no mapa, na criação e na mudança de lugar, e a navegação sobe até à galeria.
-- “Detalhe 3D” permite escolher Leve, Alta ou Ultra, com preferência guardada neste browser. Alta é o valor inicial em desktop; Leve em ecrãs pequenos. Ultra permite superamostragem e sombras de 4096 px, dentro dos limites da GPU e de 12 milhões de píxeis por imagem. Os controlos de transições também desligam a poeira e os efeitos dos livros.
+- “Detalhe 3D” permite escolher Leve, Alta ou Ultra, com preferência guardada neste browser. Alta é o valor inicial em desktop; Leve em ecrãs pequenos. Ultra permite superamostragem e sombras de 4096 px, dentro dos limites da GPU e de 12 milhões de píxeis por imagem.
 
-O movimento automático respeita a preferência de movimento reduzido do sistema, com controlo explícito para o ativar. O arrasto direto das páginas continua disponível. A cena exige WebGL 2; não existe uma vista plana alternativa.
+As transições da biblioteca e do leitor estão ativas por predefinição, sem opção manual para as desligar. O movimento automático respeita a preferência de movimento reduzido do sistema, incluindo a poeira e os efeitos dos livros. O arrasto direto das páginas continua disponível. A cena exige WebGL 2; não existe uma vista plana alternativa.
 
 ## Verificações
 
