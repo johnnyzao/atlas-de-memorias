@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Atlas · Estudo de movimento</title><link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<style>
+body{overflow:auto}#preview{position:relative;height:70dvh;min-height:300px}#world{inset:0}.preview-controls{padding:24px;max-width:900px;margin:auto}h1{font:32px var(--serif);margin-bottom:8px}.preview-controls p{color:var(--muted);line-height:1.7}.preview-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:18px 0}.preview-row label{display:flex;align-items:center;gap:8px;font-size:12px}#timeline{width:100%;accent-color:#d4b77a}.preview-controls select{background:#30271b;color:var(--ink);padding:8px}output{font-variant-numeric:tabular-nums;min-width:60px}.preview-controls>a{color:var(--gold)}
+</style>
+<main><div id="preview"><div id="world" tabindex="0"></div><div id="scene-anchors" hidden></div><div id="hover-label" hidden></div></div><div class="preview-controls"><a href="./">← Voltar ao Atlas</a><h1>Um livro encontra o seu lugar.</h1><p>Prévia do efeito usado depois de guardar um álbum: aproximação, assentamento e luz que se dissipa na estante. O álbum é um exemplo; esta página não guarda dados.</p><div class="preview-row"><button id="replay" class="button brass">Repetir</button><button id="play" class="button ghost">Reproduzir</button><label>Velocidade <select id="speed"><option value=".25">¼ ×</option><option value=".5">½ ×</option><option value="1" selected>1 ×</option></select></label><label><input type="checkbox" id="light" checked>Luz</label><label><input type="checkbox" id="motes" checked>Partículas</label><label><input type="checkbox" id="reduced">Movimento reduzido</label><output id="time">0 ms</output></div><input id="timeline" type="range" min="0" max="1100" value="0" step="1" aria-label="Instante da animação"><p id="status" role="status">A preparar a estante…</p></div></main>
+<script type="module">
+import {LibraryRoom} from './library3d.js';
+import {DEFAULT_SECTIONS} from './model.js';
+import {PLACEMENT_DURATION} from './motion.js';
+const $=s=>document.querySelector(s);let room,playing=false,time=0,last=0;
+$('#reduced').checked=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function sample(){if(!room)return;const group=room.bookObjects[0];room.motion=!$('#reduced').checked;room.reveal={group,start:performance.now()-($('#reduced').checked?PLACEMENT_DURATION:time)};room.updateBookMotion(performance.now(),0);room.revealRing.visible&&=$('#light').checked;room.revealMotes.visible&&=$('#motes').checked;room.renderer.render(room.scene,room.camera);$('#timeline').value=time;$('#time').value=`${Math.round(time)} ms`;$('#play').textContent=playing?'Pausar':'Reproduzir';}
+$('#timeline').addEventListener('input',event=>{playing=false;time=Number(event.target.value);sample();});
+$('#replay').onclick=()=>{time=0;playing=true;sample();};$('#play').onclick=()=>{if(time>=PLACEMENT_DURATION)time=0;playing=!playing;sample();};
+for(const id of ['light','motes','reduced'])$('#'+id).onchange=sample;
+try{
+ room=await LibraryRoom.create($('#world'),DEFAULT_SECTIONS.map(s=>({...s})),{onNavigate(){},onOpenAlbum(){},onSelectSlot(){}});room.setPaused(true);room.dust.visible=false;
+ await room.setAlbums([{id:'preview',title:'Dias em Itália',location:'Itália',year:2024,color:'#365b48',slot:{section:'europe',row:1,col:2},photos:[{src:'assets/italy-1.jpg'}]}]);
+ const pose=room.sectionPose(room.sections[0]);room.camera.position.copy(pose.position);room.lookAt.copy(pose.target);room.camera.fov=pose.fov;room.camera.updateProjectionMatrix();room.camera.lookAt(room.lookAt);sample();$('#status').textContent='Arraste a linha do tempo para rever a preparação, a chegada e o repouso. O mesmo instante produz o mesmo efeito.';
+ const observer=new ResizeObserver(()=>sample());observer.observe($('#world'));
+ function tick(now){requestAnimationFrame(tick);if(playing){time=Math.min(PLACEMENT_DURATION,time+Math.min(50,now-last)*Number($('#speed').value));if(time===PLACEMENT_DURATION)playing=false;sample();}last=now;}requestAnimationFrame(tick);
+}catch(error){$('#status').textContent=`Não foi possível abrir a prévia: ${error.message}`;}
+</script></html>

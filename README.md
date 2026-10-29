@@ -1,6 +1,6 @@
 # Atlas de Memórias
 
-Biblioteca de viagens numa sala WebGL 3D, inspirada numa biblioteca de madeira com corredor central, mesas de leitura e galerias. As seis alas têm nomes editáveis. Cada álbum ocupa um lugar físico numa prateleira; a criação e a mudança de lugar usam seleção espacial na própria sala. O leitor permite agarrar e arrastar as páginas com rato ou toque.
+Biblioteca de viagens numa sala WebGL 3D, inspirada numa biblioteca de madeira com corredor central, mesas de leitura e galerias. As seis alas originais têm nomes editáveis; podem ser acrescentadas seis secções na galeria superior, num total de 12 estantes e 216 lugares. Cada álbum ocupa um lugar físico numa prateleira; a criação e a mudança de lugar usam seleção espacial na própria sala. O leitor permite agarrar e arrastar as páginas com rato ou toque.
 
 ## Ver localmente
 
@@ -16,19 +16,26 @@ Abrir http://127.0.0.1:4321. Não requer instalação nem build. O código está
 - Clicar nos nomes das alas ou em “Explorar secções” para chegar à secção. Clicar num livro na sala ou no painel da secção para o abrir.
 - Agarrar um canto de uma folha e arrastar para folhear. As setas e o teclado também funcionam. A lupa amplia o original da fotografia.
 - Criar álbum: preparar nome, destino, ano e fotos (opcionais), escolher a secção, clicar num espaço dourado e confirmar. Sem confirmação, nada é guardado. Um álbum vazio pode receber fotos através de “Juntar fotografias”.
-- “Mudar o livro de lugar” repete a seleção espacial. “Organizar secções” muda os nomes das seis alas e mantém os livros nos lugares.
+- “Mudar o livro de lugar” repete a seleção espacial. “Organizar secções” permite mudar nomes e “Adicionar secção” prepara uma estante na galeria superior. Só “Guardar organização” confirma a alteração; fechar o diálogo descarta as novas secções. Cada estante tem 18 lugares. As novas secções aparecem no mapa, na criação e na mudança de lugar, e a navegação sobe até à galeria.
+- “Detalhe 3D” permite escolher Leve, Alta ou Ultra, com preferência guardada neste browser. Alta é o valor inicial em desktop; Leve em ecrãs pequenos. Ultra permite superamostragem e sombras de 4096 px, dentro dos limites da GPU e de 12 milhões de píxeis por imagem. Os controlos de transições também desligam a poeira e os efeitos dos livros.
 
 O movimento automático respeita a preferência de movimento reduzido do sistema, com controlo explícito para o ativar. O arrasto direto das páginas continua disponível. A cena exige WebGL 2; não existe uma vista plana alternativa.
 
 ## Verificações
 
-`node --test tests/model.test.js` verifica lugares válidos, colisões, secções cheias, reconciliação de dados anteriores e limites de fotografias. A verificação visual cobre a sala, navegação, livro, arrasto, criação, colocação e persistência. A importação automática via extensão pode exigir acesso a ficheiros locais.
+`npm test` (ou `node --test tests/*.test.js`) verifica lugares, colisões, secções cheias, reconciliação de dados antigos, conservação das secções adicionadas e limites de fotografias. Inclui ainda o relógio de motion, replay/seek, orçamento de resolução e montagem da geometria Three.js real, navegação para a galeria, picking de capas e preservação dos recursos partilhados. Os testes de geometria usam um canvas simulado, sem contexto WebGL: não comprovam aparência nem FPS.
+
+Verificação visual a executar num browser com WebGL 2: sala e navegação; hover e abertura de um livro; arrasto de páginas; adicionar e cancelar secções; criar e mover álbuns para a galeria; recarregar para confirmar persistência; modos Leve/Alta/Ultra; ecrã pequeno; movimento reduzido. Nesta atualização, o controlo do browser esteve indisponível e esta verificação não foi executada.
+
+O [estudo interativo de motion](dist/motion-preview.html) usa a mesma sala e o mesmo relógio do efeito real, com replay, play/pause, câmara lenta, seek e controlos das camadas. No servidor local, abrir http://127.0.0.1:4321/motion-preview.html. Só usa um álbum de exemplo, sem escrever dados.
+
+O renderer mantém a geometria estática agrupada por material e os volumes decorativos em `InstancedMesh`. As capas, corpo, papel e ferragens de cada álbum usam quatro meshes, em vez de um material por face. Os materiais incluem trama do tecido, linhas de papel, relevo da madeira e rugosidade do piso. `preserveDrawingBuffer` está desligado; as sombras estáticas só são recalculadas quando o conteúdo ou a qualidade mudam. Com movimento ativo, a poeira pede imagens a 30/60 Hz; com movimento desativado, a cena volta a renderizar quando muda. Não foi feita medição de FPS neste computador. Referência de otimização: [Three.js, agrupamento de objetos](https://threejs.org/manual/pages/optimize-lots-of-objects.html).
 
 ## Dados
 
 Os seis álbuns iniciais são exemplos fictícios, identificados na interface. Fotografias de paisagens do Unsplash, descarregadas para `dist/assets/`; fontes Google Fonts servidas localmente. `asset-sources.json` regista as origens. Não há rastreadores nem pedidos a terceiros durante a utilização.
 
-Os álbuns criados pelo utilizador guardam os ficheiros originais como blobs em IndexedDB neste browser e nesta origem. A versão 2 preserva álbuns anteriores e acrescenta posições e nomes das secções. Não são copiados para o servidor, sincronizados entre dispositivos nem incluídos no código publicado. Limpar os dados do site elimina esses álbuns; os originais devem ser conservados. O site privado é um protótipo e tem `noindex`; a privacidade do alojamento é imposta pelo Sites.
+Os álbuns criados pelo utilizador guardam os ficheiros originais como blobs em IndexedDB neste browser e nesta origem. A base mantém a versão 2 e preserva álbuns anteriores, posições e nomes das secções. Os descritores das secções adicionais e a qualidade 3D ficam no mesmo registo de preferências, sem guardar objetos do renderer. Não são copiados para o servidor, sincronizados entre dispositivos nem incluídos no código publicado. Limpar os dados do site elimina esses álbuns; os originais devem ser conservados. O site privado é um protótipo e tem `noindex`; a privacidade do alojamento é imposta pelo Sites.
 
 ## Próxima fase
 
