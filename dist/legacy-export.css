@@ -1,0 +1,12 @@
+:root { color-scheme: dark; font: 16px/1.6 Georgia, serif; color: #eee3cd; background: #211b16 }
+* { box-sizing: border-box }
+body { margin: 0; min-height: 100dvh; padding: clamp(24px, 8vw, 100px) 18px; background: radial-gradient(ellipse at 40% 0, #402d1e, transparent 70%) }
+main { max-width: 650px; margin: auto; padding: clamp(20px, 6vw, 54px); border: 1px solid #97734a; background: #2a2119 }
+h1 { margin: .15em 0; font-size: clamp(2.4rem, 9vw, 4rem); line-height: 1.03; font-weight: normal }
+.eyebrow, .back, .muted, #status { color: #dbc39f }
+.eyebrow { margin-top: 40px; font: .8rem/1.4 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .14em }
+ul { padding: 0; list-style-type: none }
+li + li { margin-top: 7px }
+button { color: inherit; background: #392b20; border: 1px solid #987448; padding: .65rem .85rem; width: 100%; text-align: left; cursor: pointer; font: inherit }
+button:disabled { opacity: .6; cursor: wait }
+a:focus-visible, button:focus-visible { outline: 2px solid #f9d998; outline-offset: 3px }

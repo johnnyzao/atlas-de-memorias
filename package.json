@@ -2,6 +2,21 @@
   "name": "atlas-de-memorias",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test tests/*.test.js" },
-  "description": "Biblioteca 3D de viagens, sem build; bibliotecas vendorizadas em dist/vendor."
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "cf:build": "cf build",
+    "cf:dev": "cf dev --host 127.0.0.1 --port 8788"
+  },
+  "description": "Biblioteca 3D de viagens, sem build; bibliotecas vendorizadas em dist/vendor.",
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.0-rc.8",
+    "cf": "1.0.0-rc.7",
+    "vite": "8.4.1"
+  },
+  "overrides": {
+    "ws": "8.23.1"
+  },
+  "dependencies": {
+    "jose": "6.2.19"
+  }
 }

@@ -31,13 +31,15 @@ def download(item):
 
 def main():
     assets = {f'{name}-{i+1}.jpg': f'https://images.unsplash.com/photo-{photo}?auto=format&fit=crop&w=1400&q=83' for name, photos in IDS.items() for i, photo in enumerate(photos)}
-    fonts = {'body': 'DM+Sans:wght@400;500;600', 'serif': 'Cormorant+Garamond:wght@400'}
-    for name, family in fonts.items():
+    fonts = {'body': ('DM+Sans:wght@400;500;600', -1),
+             'alegreya': ('Alegreya:wght@400..600', -1),
+             'alegreya-italic': ('Alegreya:ital,wght@1,400..600', -1)}
+    for name, (family, subset) in fonts.items():
         request = urllib.request.Request(f'https://fonts.googleapis.com/css2?family={family}&display=swap', headers={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'})
         css = urllib.request.urlopen(request, timeout=30).read().decode()
         # Last block is the Latin subset; includes the Portuguese glyphs used here.
         urls = re.findall(r'url\((https://[^)]+)\)', css)
-        assets[f'{name}.woff2'] = urls[-1]
+        assets[f'{name}.woff2'] = urls[subset]
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         for future in concurrent.futures.as_completed([pool.submit(download,item) for item in assets.items()]):
             try:

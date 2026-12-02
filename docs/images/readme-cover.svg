@@ -1,1 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 480" role="img" aria-labelledby="t d"><title id="t">Atlas de Memórias</title><desc id="d">Capa editorial ilustrativa: Cada viagem merece um lugar na estante.. Não é uma captura de aplicação.</desc><rect width="1440" height="480" fill="#0e1921"/><path d="M880 0v480M48 80h1344M48 414h1344" stroke="#34434b"/><path d="M0 0h12v480H0z" fill="#d3ad76"/><g font-family="Segoe UI, Arial, sans-serif"><text x="62" y="48" fill="#d3ad76" font-size="19" letter-spacing="3">BIBLIOTECA 3D DE VIAGENS</text><text x="62" y="202" fill="#f4f1e9" font-size="88" font-weight="800" letter-spacing="-2">Atlas</text><text x="62" y="294" fill="#f4f1e9" font-size="88" font-weight="800" letter-spacing="-2">de Memórias</text><text x="66" y="360" fill="#c6ced0" font-size="25">Cada viagem merece um lugar na estante.</text><text x="66" y="453" fill="#c6ced0" font-size="16" letter-spacing="2">atlas-de-memorias</text><text x="1378" y="453" text-anchor="end" fill="#d3ad76" font-size="16" letter-spacing="2">JOHNNY / GITHUB</text></g><g transform="translate(940 85)" stroke="#d3ad76" stroke-width="3"><path d="M0 42Q90 0 180 42Q270 0 360 42v250q-90-42-180 0Q90 250 0 292z" fill="#19242b"/><path d="M180 42v250M28 88q60-20 120 0M28 124q60-20 120 0M28 160q60-20 120 0M212 88q60-20 120 0M212 124q60-20 120 0M212 160q60-20 120 0" opacity=".7"/><path d="M286 20v119l-22-20-22 20V20" fill="#d3ad76" stroke="none"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 480" role="img" aria-labelledby="title desc">
+  <title id="title">Atlas de Memórias</title>
+  <desc id="desc">Capa editorial com um livro aberto e um marcador de páginas. Cada viagem merece um lugar na estante.</desc>
+  <defs>
+    <linearGradient id="wood" x2="1" y2="1">
+      <stop stop-color="#34271d"/>
+      <stop offset="1" stop-color="#201712"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="480" fill="url(#wood)"/>
+  <path d="M0 0h12v480H0z" fill="#a95036"/>
+  <path d="M868 0v480M48 74h1344M48 414h1344" stroke="#8c704e" opacity=".65" fill="none"/>
+  <g font-family="Segoe UI, Arial, sans-serif" fill="#dbb981" font-size="20" letter-spacing="3">
+    <text x="64" y="47">BIBLIOTECA 3D DE VIAGENS</text>
+    <text x="64" y="454">JOHNNYZAO / GITHUB</text>
+  </g>
+  <g font-family="Georgia, Times New Roman, serif" fill="#f3e5ce" letter-spacing="-2">
+    <text x="56" y="203" font-size="112">Atlas</text>
+    <text x="62" y="310" font-size="100"><tspan font-style="italic" fill="#dbb981">de</tspan> Memórias</text>
+    <text x="68" y="370" font-size="30" font-style="italic" letter-spacing="0">Cada viagem merece um lugar na estante.</text>
+  </g>
+  <g transform="translate(935 102)" stroke="#dbb981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 45q94-45 188 3 94-48 188-3v225q-94-41-188 3Q99 229 5 270z" fill="#3e2d22"/>
+    <path d="M193 48v225M35 92q65-25 125 3M35 132q65-25 125 3M35 172q65-25 125 3M226 130q62-25 120-3M226 170q62-25 120-3" fill="none" opacity=".72"/>
+    <path d="M297 18v91l-19-14-19 14V18" fill="#a95036" stroke="none"/>
+    <path d="M193 0v21m-10-10h20" fill="none"/>
+  </g>
+</svg>

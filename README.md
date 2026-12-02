@@ -4,59 +4,63 @@
 
 # 📚 Atlas de Memórias
 
-Biblioteca de viagens numa sala WebGL 3D, inspirada numa biblioteca de madeira com corredor central, mesas de leitura e galerias. As seis alas originais têm nomes editáveis; podem ser acrescentadas seis secções na galeria superior, num total de 12 estantes e 216 lugares. Cada álbum ocupa um lugar físico numa prateleira; a criação e a mudança de lugar usam seleção espacial na própria sala. O leitor permite agarrar e arrastar as páginas com rato ou toque.
+**Uma biblioteca 3D para guardar e revisitar viagens.** Percorre o corredor, escolhe um livro na estante e vira as páginas para voltar às fotografias. Quando crias um álbum, és tu que escolhes o lugar que ele ocupa na sala.
 
-## 📸 Um olhar pela experiência
+[🚪 Abrir no computador](#abrir) · [📸 Ver a galeria](#galeria) · [💾 Guardar e exportar](#arquivo) · [🧩 Ver a arquitetura](docs/ARQUITETURA.md)
 
-![Interface local de atlas-de-memorias](docs/images/interface.jpg)
+> A versão estática funciona localmente, sem conta nem servidor de dados. Este repositório não contém álbuns pessoais e não é uma instância pública da aplicação.
 
-<p align="center"><sub>Captura real do estado inicial da biblioteca local, com os álbuns de demonstração incluídos. Não foram usados álbuns pessoais.</sub></p>
+<a name="galeria"></a>
 
-<a name="ver-localmente"></a>
+## 📸 Dentro da biblioteca
 
-## 🚀 Ver localmente
+[![Corredor central da biblioteca em 3D, ladeado por estantes de madeira e iluminado por candeeiros de latão](docs/images/biblioteca.webp)](docs/images/biblioteca.webp)
 
-```powershell
+**Entra na sala.** Segue os letreiros para visitar uma ala ou abre o mapa para saltar diretamente para uma secção. Começas com seis álbuns de demonstração. Podes renomear as alas e acrescentar estantes na galeria superior, até 12 estantes e 216 lugares.
+
+| Folhear um álbum | Escolher um lugar na estante |
+| --- | --- |
+| [![Livro aberto com fotografias e legendas do álbum Perto de casa](docs/images/leitor.webp)](docs/images/leitor.webp) | [![Lugares livres marcados a dourado durante a colocação de um álbum na estante](docs/images/estante.webp)](docs/images/estante.webp) |
+| Arrasta o canto da folha ou usa as setas. A lupa mostra a fotografia original. | Cria a ficha da viagem e escolhe um dos lugares a dourado. O álbum só fica guardado quando confirmas. |
+
+<sub>Capturas da aplicação local numa sessão isolada, com álbuns de exemplo e uma ficha de teste por guardar.</sub>
+
+<a name="abrir"></a>
+
+## 🚪 Abrir no computador
+
+Clona o repositório e executa, na raiz, com **Python 3** instalado:
+
+```bash
+git clone https://github.com/johnnyzao/atlas-de-memorias.git
+cd atlas-de-memorias
 python -m http.server 4321 --bind 127.0.0.1 --directory dist
 ```
 
-Abrir http://127.0.0.1:4321. Não requer instalação nem build. O código está em `dist/`; Three.js e StPageFlip são servidos localmente em `dist/vendor/`.
+Abre [127.0.0.1:4321](http://127.0.0.1:4321/) num navegador com **WebGL 2** e aceleração gráfica. A versão estática não precisa de `npm install`, build ou credenciais. Arrasta para olhar à volta, usa **WASD** ou as setas com a sala focada e abre **Mapa das secções** para navegar. Em **Detalhe 3D**, podes trocar para Leve se a cena estiver lenta.
 
-<a name="utilização"></a>
+Queres ver como se anima a chegada de um livro à estante? No mesmo servidor, abre o [estudo interativo de movimento](http://127.0.0.1:4321/motion-preview.html) para repetir o efeito, desacelerá-lo e inspecionar as camadas.
 
-## 🧭 Utilização
+<a name="arquivo"></a>
 
-- Arrastar a sala para olhar; usar W/A/S/D ou setas com a sala focada para andar, clicar no corredor para se aproximar e usar a roda do rato para ajustar a aproximação.
-- Clicar nos nomes das alas ou em “Explorar secções” para chegar à secção. Clicar num livro na sala ou no painel da secção para o abrir.
-- Agarrar um canto de uma folha e arrastar para folhear. As setas e o teclado também funcionam. A lupa amplia o original da fotografia.
-- Criar álbum: preparar nome, destino, ano e fotos (opcionais), escolher a secção, clicar num espaço dourado e confirmar. Sem confirmação, nada é guardado. Um álbum vazio pode receber fotos através de “Juntar fotografias”.
-- “Mudar o livro de lugar” repete a seleção espacial. “Organizar secções” permite mudar nomes e “Adicionar secção” prepara uma estante na galeria superior. Só “Guardar organização” confirma a alteração; fechar o diálogo descarta as novas secções. Cada estante tem 18 lugares. As novas secções aparecem no mapa, na criação e na mudança de lugar, e a navegação sobe até à galeria.
-- “Detalhe 3D” permite escolher Leve, Alta ou Ultra, com preferência guardada neste browser. Alta é o valor inicial em desktop; Leve em ecrãs pequenos. Ultra permite superamostragem e sombras de 4096 px, dentro dos limites da GPU e de 12 milhões de píxeis por imagem.
+## 💾 Guardar álbuns e originais
 
-As transições da biblioteca e do leitor estão ativas por predefinição, sem opção manual para as desligar. O movimento automático respeita a preferência de movimento reduzido do sistema, incluindo a poeira e os efeitos dos livros. O arrasto direto das páginas continua disponível. A cena exige WebGL 2; não existe uma vista plana alternativa.
+- **Localmente**, o Atlas guarda os teus álbuns e originais no IndexedDB deste navegador e deste endereço. Não há sincronização entre dispositivos. Em **Arquivo**, descarrega um ZIP por álbum com os originais, as legendas e os dados da viagem antes de limpar os dados do site ou mudar de endereço.
+- **Como opção de alojamento privado**, o código inclui um Worker com Cloudflare Access, D1 e R2. Este modo separa os originais das versões leves de leitura e permite importar ZIPs. Foi testado localmente, mas não está publicado na Cloudflare. [Configuração opcional](docs/CLOUDFLARE.md).
 
-<a name="verificações"></a>
+## 🧩 Código e verificações
 
-## 🧪 Verificações
+| Onde | O que encontras |
+| --- | --- |
+| [`dist/`](dist/) | A aplicação estática, a sala Three.js, o leitor StPageFlip e a exportação ZIP |
+| [`worker/`](worker/) | A API privada e a migração da base de dados da opção Cloudflare |
+| [`tests/`](tests/) | Testes de colocação, movimento, arquivo, acesso e armazenamento |
+| [Identidade visual](DESIGN.md) | Tipografia, materiais e orientação na sala |
 
-`npm test` (ou `node --test tests/*.test.js`) verifica lugares, colisões, secções cheias, reconciliação de dados antigos, conservação das secções adicionadas e limites de fotografias. Inclui ainda o relógio de motion, replay/seek, orçamento de resolução e montagem da geometria Three.js real, navegação para a galeria, picking de capas e preservação dos recursos partilhados. Os testes de geometria usam um canvas simulado, sem contexto WebGL: não comprovam aparência nem FPS.
+Com **Node.js 24+**, usa `npm ci` e `npm test`. `npm run cf:build` compila a opção Cloudflare sem publicar. A aplicação respeita a preferência de movimento reduzido do dispositivo. Não dispõe de uma vista 2D alternativa.
 
-Verificação visual a executar num browser com WebGL 2: sala e navegação; hover e abertura de um livro; arrasto de páginas; adicionar e cancelar secções; criar e mover álbuns para a galeria; recarregar para confirmar persistência; modos Leve/Alta/Ultra; ecrã pequeno; movimento reduzido. Nesta revisão do README, foi capturado apenas o estado inicial da biblioteca; o percurso funcional completo acima não foi repetido.
+## ✦ Créditos
 
-O [estudo interativo de motion](dist/motion-preview.html) usa a mesma sala e o mesmo relógio do efeito real, com replay, play/pause, câmara lenta, seek e controlos das camadas. No servidor local, abrir http://127.0.0.1:4321/motion-preview.html. Só usa um álbum de exemplo, sem escrever dados.
+Projeto de **[johnnyzao](https://github.com/johnnyzao)**, desenvolvido com o apoio do **Codex, da OpenAI**, na implementação, validação e documentação.
 
-O renderer mantém a geometria estática agrupada por material e os volumes decorativos em `InstancedMesh`. As capas, corpo, papel e ferragens de cada álbum usam quatro meshes, em vez de um material por face. Os materiais incluem trama do tecido, linhas de papel, relevo da madeira e rugosidade do piso. `preserveDrawingBuffer` está desligado; as sombras estáticas só são recalculadas quando o conteúdo ou a qualidade mudam. Com movimento ativo, a poeira pede imagens a 30/60 Hz; com movimento desativado, a cena volta a renderizar quando muda. Não foi feita medição de FPS neste computador. Referência de otimização: [Three.js, agrupamento de objetos](https://threejs.org/manual/pages/optimize-lots-of-objects.html).
-
-<a name="dados"></a>
-
-## 💾 Dados
-
-Os seis álbuns iniciais são exemplos fictícios, identificados na interface. Fotografias de paisagens do Unsplash, descarregadas para `dist/assets/`; fontes Google Fonts servidas localmente. `asset-sources.json` regista as origens. Não há rastreadores nem pedidos a terceiros durante a utilização.
-
-Os álbuns criados pelo utilizador guardam os ficheiros originais como blobs em IndexedDB neste browser e nesta origem. A base mantém a versão 2 e preserva álbuns anteriores, posições e nomes das secções. Os descritores das secções adicionais e a qualidade 3D ficam no mesmo registo de preferências, sem guardar objetos do renderer. Não são copiados para o servidor, sincronizados entre dispositivos nem incluídos no código publicado. Limpar os dados do site elimina esses álbuns; os originais devem ser conservados. O site privado é um protótipo e tem `noindex`; a privacidade do alojamento é imposta pelo Sites.
-
-<a name="próxima-fase"></a>
-
-## 🗺️ Próxima fase
-
-O arquivo familiar duradouro requer autenticação da família, autorização por álbum, armazenamento de ficheiros no servidor, cópias de segurança e exportação dos originais. Esses serviços ainda não foram implementados.
+Fotografias de demonstração do Unsplash, tipografia Alegreya e DM Sans. Consulta [bibliotecas e licenças de terceiros](THIRD_PARTY.md) e o [inventário de recursos](asset-sources.json).

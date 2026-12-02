@@ -1,4 +1,8 @@
 .sites-runtime/
+.openai/hosting.json
 node_modules/
 *.tar.gz
 *.log
+.cloudflare/
+.env
+.env.*
